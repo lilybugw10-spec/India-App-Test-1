@@ -236,3 +236,17 @@ summary { cursor: pointer; color: var(--muted); }
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 25%, transparent);
 }
 #sec-location button.selected::before { content: "✓ "; }
+
+/* ---------- Header clocks ---------- */
+.hero-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: 0 0 auto; }
+.clocks {
+  display: flex; flex-direction: column; gap: 1px; align-items: flex-end;
+  background: rgba(255, 250, 240, .9); border-radius: 10px; padding: 4px 10px;
+  color: #6b2a14; font-size: 12px; line-height: 1.35; white-space: nowrap;
+}
+.clocks span { color: #8a6a55; }
+.clocks b { font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 374px) {
+  h1 { font-size: 30px; }
+  body:not(.tab-today) h1 { font-size: 24px; }
+}

@@ -405,7 +405,7 @@ $('speakPhrase').addEventListener('click', () => {
 addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('phrase').hidden = true; $('driver').hidden = true; } });
 
 // ---------- Connection check ----------
-const APP_VERSION = 'v8';
+const APP_VERSION = 'v9';
 const CHECKS = () => [
   ['Weather', () => getJSON('https://api.open-meteo.com/v1/forecast?latitude=28.61&longitude=77.21&current=temperature_2m')],
   ['Air quality', () => getJSON('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=28.61&longitude=77.21&current=us_aqi')],
@@ -491,6 +491,19 @@ function renderNews(items, t) {
 function refreshAll() { loadWeather(); loadAir(); loadHospitals(); }
 
 updateNet();
+
+// ---------- Clocks (India and Kansas) ----------
+// Most of Kansas is on US Central time; the phone's built-in time-zone data handles daylight saving.
+const CLOCKS = [['clkIndia', 'Asia/Kolkata'], ['clkKansas', 'America/Chicago']];
+function updateClocks() {
+  const now = new Date();
+  for (const [id, timeZone] of CLOCKS) {
+    $(id).textContent = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(now);
+  }
+}
+updateClocks();
+setInterval(updateClocks, 15000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') updateClocks(); });
 document.querySelector('.foot').insertAdjacentHTML('beforeend', `<p class="muted small">App ${APP_VERSION}</p>`);
 const saved = load('loc');
 if (saved) setLocation(saved.v);
