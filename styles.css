@@ -229,3 +229,10 @@ summary { cursor: pointer; color: var(--muted); }
 .checkOut { list-style: none; padding: 0; margin: 10px 0 0; font-size: 14px; }
 .checkOut li { padding: 6px 0; border-bottom: 1px dashed var(--line); word-break: break-word; }
 .checkOut li:last-child { border-bottom: 0; }
+
+/* ---------- Selected location choice ---------- */
+#sec-location button.selected {
+  background: var(--green); color: var(--green-text); border-color: transparent;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 25%, transparent);
+}
+#sec-location button.selected::before { content: "✓ "; }

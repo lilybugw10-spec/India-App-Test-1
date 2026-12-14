@@ -58,6 +58,11 @@ function why(e) {
   if (e.name === 'AbortError') return 'timed out after 15 seconds';
   return (e.name && e.name !== 'Error' ? e.name + ': ' : '') + (e.message || String(e));
 }
+const miles = (km) => km * 0.621371;
+const fmtMiles = (km) => {
+  const v = miles(km) < 10 ? miles(km).toFixed(1) : String(Math.round(miles(km)));
+  return v === '1.0' ? '1 mile' : v + ' miles';
+};
 function km(a, b) {
   const R = 6371, rad = Math.PI / 180;
   const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
@@ -79,9 +84,18 @@ addEventListener('offline', updateNet);
 // ---------- State ----------
 const state = { loc: null, hospitals: [] };
 
+// Highlight whichever location choice is active: 'gps', 'delhi', 'agra' or 'addr' (typed address).
+function markLocation(src) {
+  const buttons = { gps: $('gps'), delhi: document.querySelector('[data-preset="delhi"]'), agra: document.querySelector('[data-preset="agra"]'), addr: document.querySelector('#addrForm button') };
+  for (const [key, b] of Object.entries(buttons)) {
+    b.classList.toggle('selected', key === src);
+    b.setAttribute('aria-pressed', key === src ? 'true' : 'false');
+  }
+}
 function setLocation(loc, { refresh = true } = {}) {
   state.loc = loc;
   store('loc', loc);
+  markLocation(loc.src);
   $('place').textContent = loc.label || `${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}`;
   $('shareLoc').disabled = false;
   if (refresh) refreshAll();
@@ -93,7 +107,7 @@ $('gps').addEventListener('click', () => {
   $('locMsg').textContent = 'Finding you…';
   navigator.geolocation.getCurrentPosition(
     async (p) => {
-      const loc = { lat: p.coords.latitude, lon: p.coords.longitude, label: 'Current location' };
+      const loc = { lat: p.coords.latitude, lon: p.coords.longitude, label: 'Current location', src: 'gps' };
       $('locMsg').textContent = `Accurate to about ${Math.round(p.coords.accuracy)} m.`;
       setLocation(loc);
       try {
@@ -114,7 +128,7 @@ $('gps').addEventListener('click', () => {
 });
 
 document.querySelectorAll('[data-preset]').forEach((b) =>
-  b.addEventListener('click', () => { $('locMsg').textContent = ''; setLocation({ ...PRESETS[b.dataset.preset] }); })
+  b.addEventListener('click', () => { $('locMsg').textContent = ''; setLocation({ ...PRESETS[b.dataset.preset], src: b.dataset.preset }); })
 );
 
 $('addrForm').addEventListener('submit', async (e) => {
@@ -126,7 +140,7 @@ $('addrForm').addEventListener('submit', async (e) => {
     const r = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=in&q=${encodeURIComponent(q)}`);
     if (!r.length) { $('locMsg').textContent = 'Address not found. Try adding the area or city name.'; return; }
     $('locMsg').textContent = '';
-    setLocation({ lat: +r[0].lat, lon: +r[0].lon, label: r[0].display_name.split(',').slice(0, 3).join(',') });
+    setLocation({ lat: +r[0].lat, lon: +r[0].lon, label: r[0].display_name.split(',').slice(0, 3).join(','), src: 'addr' });
   } catch (e) {
     $('locMsg').textContent = navigator.onLine ? 'Address search failed: ' + why(e) : 'You are offline. Address search needs a connection.';
   }
@@ -238,7 +252,7 @@ async function hospitalsFromOverpass(here) {
 }
 // Backup source: the same map data via the address-search service.
 async function hospitalsFromNominatim(here) {
-  const d = 0.08; // about 8 km
+  const d = 0.08; // about 8 km / 5 miles
   const box = [here.lon - d, here.lat + d, here.lon + d, here.lat - d].join(',');
   const r = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=hospital&limit=40&bounded=1&viewbox=${box}`);
   return r.filter((x) => x.type === 'hospital')
@@ -272,7 +286,7 @@ function renderHospitals(list, t, label, stale, backup) {
   state.hospitals = list;
   $('shareHosp').disabled = !list.length;
   $('hsStamp').textContent = 'Updated ' + ago(t);
-  if (!list.length) { $('hospitals').textContent = 'No hospitals found within 8 km. Try the major hospitals list below.'; return; }
+  if (!list.length) { $('hospitals').textContent = 'No hospitals found within 5 miles. Try the major hospitals list below.'; return; }
   $('hospitals').className = '';
   $('hospitals').innerHTML =
     (stale ? `<p class="muted small">Offline: showing the saved list for ${esc(label)}.</p>` : '') +
@@ -280,7 +294,7 @@ function renderHospitals(list, t, label, stale, backup) {
     '<ul class="hosp">' + list.map((h) => `
       <li>
         <div class="name">${esc(h.name)}</div>
-        <div class="meta">${h.dist.toFixed(1)} km away (straight line)${h.emergency ? ' · Has emergency dept' : ''}</div>
+        <div class="meta">${fmtMiles(h.dist)} away (straight line)${h.emergency ? ' · Has emergency dept' : ''}</div>
         <div class="acts">
           <a href="${mapsLink(h.lat, h.lon, h.name)}" target="_blank" rel="noopener">Directions</a>
           ${h.phone ? `<a href="tel:${esc(h.phone.split(';')[0].replace(/[^\d+]/g, ''))}">Call</a>` : ''}
@@ -288,7 +302,7 @@ function renderHospitals(list, t, label, stale, backup) {
       </li>`).join('') + '</ul>';
 }
 $('shareHosp').addEventListener('click', () => {
-  const lines = state.hospitals.map((h, i) => `${i + 1}. ${h.name} (${h.dist.toFixed(1)} km)\n   ${mapsLink(h.lat, h.lon, h.name)}`);
+  const lines = state.hospitals.map((h, i) => `${i + 1}. ${h.name} (${fmtMiles(h.dist)})\n   ${mapsLink(h.lat, h.lon, h.name)}`);
   const { lat, lon } = state.loc;
   share('Nearest hospitals', `Hospitals near me (${state.loc.label}):\n\n${lines.join('\n')}\n\nMy location: https://maps.apple.com/?ll=${lat},${lon}&q=Here`);
 });
@@ -391,7 +405,7 @@ $('speakPhrase').addEventListener('click', () => {
 addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('phrase').hidden = true; $('driver').hidden = true; } });
 
 // ---------- Connection check ----------
-const APP_VERSION = 'v7';
+const APP_VERSION = 'v8';
 const CHECKS = () => [
   ['Weather', () => getJSON('https://api.open-meteo.com/v1/forecast?latitude=28.61&longitude=77.21&current=temperature_2m')],
   ['Air quality', () => getJSON('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=28.61&longitude=77.21&current=us_aqi')],
