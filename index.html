@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>India Trip</title>
+<title>India Guide</title>
 <meta name="description" content="Weather, air quality, safety news and nearest hospitals for Delhi and Agra.">
 <meta name="theme-color" content="#e8871e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="India Trip">
+<meta name="apple-mobile-web-app-title" content="India Guide">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -24,7 +24,7 @@
   <div class="hero-top">
     <div>
       <p class="namaste">नमस्ते · Namaste</p>
-      <h1>India Trip</h1>
+      <h1>India Guide</h1>
       <p id="place" class="place">No location yet</p>
     </div>
     <div class="hero-right">
@@ -152,6 +152,27 @@
       <summary>Major hospitals (search in Maps)</summary>
       <ul class="links" id="majorHosp"></ul>
     </details>
+  </section>
+
+  <!-- Money -->
+  <section id="sec-money" class="card">
+    <h2>Rupees ⇄ Dollars <span class="stamp" id="fxStamp"></span></h2>
+    <div class="fx">
+      <label class="fxRow">
+        <span class="fxCur">₹<small>INR</small></span>
+        <input id="fxInr" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Amount in Indian rupees">
+      </label>
+      <span class="fxSwap" aria-hidden="true">=</span>
+      <label class="fxRow">
+        <span class="fxCur">$<small>USD</small></span>
+        <input id="fxUsd" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Amount in US dollars">
+      </label>
+    </div>
+    <p id="fxRate" class="fxRateLine"></p>
+    <div class="fxQuick" id="fxQuick" aria-label="Common rupee amounts"></div>
+    <h3>Quick reference</h3>
+    <table class="fxTable" id="fxTable"></table>
+    <p class="muted small">Uses the official mid-market rate. Banks, cards, ATMs and money changers add fees, so you'll usually get a little less. The rate is saved so the converter works offline.</p>
   </section>
 
   <!-- Hotel -->

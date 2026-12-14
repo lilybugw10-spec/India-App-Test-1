@@ -1,6 +1,6 @@
 {
-  "name": "India Trip",
-  "short_name": "India Trip",
+  "name": "India Guide",
+  "short_name": "India Guide",
   "description": "Weather, air quality, safety news and nearest hospitals for Delhi and Agra.",
   "start_url": "./",
   "scope": "./",

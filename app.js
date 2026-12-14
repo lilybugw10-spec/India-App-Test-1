@@ -78,7 +78,7 @@ function updateNet() {
   $('net').textContent = on ? 'Online' : 'Offline: showing saved data';
   $('net').classList.toggle('off', !on);
 }
-addEventListener('online', () => { updateNet(); if (state.loc) refreshAll(); loadNews(); });
+addEventListener('online', () => { updateNet(); if (state.loc) refreshAll(); loadNews(); loadFx(); });
 addEventListener('offline', updateNet);
 
 // ---------- State ----------
@@ -404,8 +404,85 @@ $('speakPhrase').addEventListener('click', () => {
 });
 addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('phrase').hidden = true; $('driver').hidden = true; } });
 
+// ---------- Money: rupee / dollar converter ----------
+// Exchange rate sources, tried in order. Each returns { rate (rupees per dollar), date }.
+const FX_SOURCES = [
+  ['Frankfurter', async () => {
+    const d = await getJSON('https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR');
+    return { rate: d.rates.INR, date: d.date };
+  }],
+  ['ExchangeRate-API', async () => {
+    const d = await getJSON('https://open.er-api.com/v6/latest/USD');
+    if (d.result !== 'success') throw new Error(d['error-type'] || 'error');
+    return { rate: d.rates.INR, date: new Date(d.time_last_update_unix * 1000).toISOString().slice(0, 10) };
+  }],
+  ['Currency API (jsDelivr)', async () => {
+    const d = await getJSON('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json');
+    return { rate: d.usd.inr, date: d.date };
+  }],
+];
+// Used only until the app has downloaded a real rate once.
+const FX_FALLBACK = 88;
+const fx = { rate: FX_FALLBACK, source: '', date: '', fetched: 0, builtIn: true };
+const fmtInr = (n) => '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: n < 100 ? 2 : 0 });
+const fmtUsd = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const parseAmt = (s) => { const n = parseFloat(String(s).replace(/[^\d.]/g, '')); return isNaN(n) ? null : n; };
+const plain = (n, dp) => String(+n.toFixed(dp));
+
+function renderFx() {
+  const line = $('fxRate');
+  if (fx.builtIn) {
+    line.className = 'fxRateLine warn';
+    line.innerHTML = `Using a rough built-in rate (<b>$1 ≈ ₹${FX_FALLBACK}</b>). Connect to the internet once to download today's rate.`;
+    $('fxStamp').textContent = '';
+  } else {
+    line.className = 'fxRateLine';
+    line.innerHTML = `<b>$1 = ₹${fx.rate.toFixed(2)}</b> · <b>₹100 = ${fmtUsd(100 / fx.rate)}</b><br><span class="small">Rate from ${esc(fx.source)}${fx.date ? ', ' + esc(fx.date) : ''}</span>`;
+    $('fxStamp').textContent = 'Updated ' + ago(fx.fetched);
+  }
+  $('fxTable').innerHTML = [10, 50, 100, 200, 500, 1000, 2000, 5000, 10000]
+    .map((r) => `<tr><td>${fmtInr(r)}</td><td>${fmtUsd(r / fx.rate)}</td></tr>`).join('');
+  // Re-convert whatever is typed, keeping the box the person typed in
+  if (fxLast === 'usd') convertFrom('usd'); else convertFrom('inr');
+}
+let fxLast = 'inr';
+function convertFrom(which) {
+  fxLast = which;
+  const src = which === 'inr' ? $('fxInr') : $('fxUsd');
+  const dst = which === 'inr' ? $('fxUsd') : $('fxInr');
+  const n = parseAmt(src.value);
+  dst.value = n == null ? '' : which === 'inr' ? plain(n / fx.rate, 2) : plain(n * fx.rate, n * fx.rate < 100 ? 2 : 0);
+}
+$('fxInr').addEventListener('input', () => convertFrom('inr'));
+$('fxUsd').addEventListener('input', () => convertFrom('usd'));
+['fxInr', 'fxUsd'].forEach((id) => $(id).addEventListener('focus', (e) => e.target.select()));
+$('fxQuick').innerHTML = [100, 500, 1000, 2000, 5000].map((r) => `<button type="button" data-inr="${r}">${fmtInr(r)}</button>`).join('');
+$('fxQuick').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('fxInr').value = b.dataset.inr; convertFrom('inr');
+});
+
+async function loadFx() {
+  const saved = load('fx');
+  if (saved) Object.assign(fx, saved.v, { builtIn: false });
+  renderFx();
+  // Refresh at most every 6 hours
+  if (saved && Date.now() - saved.v.fetched < 6 * 3600e3) return;
+  for (const [name, get] of FX_SOURCES) {
+    try {
+      const { rate, date } = await get();
+      if (!(rate > 20 && rate < 500)) throw new Error('unexpected rate ' + rate);
+      Object.assign(fx, { rate, date, source: name, fetched: Date.now(), builtIn: false });
+      store('fx', { rate, date, source: name, fetched: fx.fetched });
+      renderFx();
+      return;
+    } catch {}
+  }
+}
+loadFx();
+
 // ---------- Connection check ----------
-const APP_VERSION = 'v9';
+const APP_VERSION = 'v10';
 const CHECKS = () => [
   ['Weather', () => getJSON('https://api.open-meteo.com/v1/forecast?latitude=28.61&longitude=77.21&current=temperature_2m')],
   ['Air quality', () => getJSON('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=28.61&longitude=77.21&current=us_aqi')],
@@ -413,6 +490,7 @@ const CHECKS = () => [
   ['Hospitals (main)', () => hospitalsFromOverpass({ lat: 28.6139, lon: 77.2090 })],
   ['Hospitals (backup)', () => hospitalsFromNominatim({ lat: 28.6139, lon: 77.2090 })],
   ...NEWS_SOURCES.map(([name, get]) => ['News: ' + name, get]),
+  ...FX_SOURCES.map(([name, get]) => ['Exchange rate: ' + name, get]),
 ];
 $('runCheck').addEventListener('click', async () => {
   const out = $('checkOut');

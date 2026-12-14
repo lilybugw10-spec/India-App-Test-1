@@ -250,3 +250,24 @@ summary { cursor: pointer; color: var(--muted); }
   h1 { font-size: 30px; }
   body:not(.tab-today) h1 { font-size: 24px; }
 }
+
+/* ---------- Money converter ---------- */
+.fx { display: grid; gap: 8px; position: relative; }
+.fxRow {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px;
+}
+.fxRow:focus-within { outline: 2px solid var(--saffron); outline-offset: 1px; }
+.fxCur { display: flex; flex-direction: column; align-items: center; min-width: 40px; font-size: 26px; font-weight: 700; color: var(--maroon); line-height: 1.1; }
+.fxCur small { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
+.fxRow input { border: 0; background: none; padding: 4px 0; font-size: 30px; font-weight: 700; text-align: right; min-width: 0; flex: 1; outline: none; font-variant-numeric: tabular-nums; }
+.fxSwap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--saffron); font-size: 20px; font-weight: 700; z-index: 1; }
+.fxRateLine { margin: 10px 0 4px; font-size: 14px; color: var(--muted); }
+.fxRateLine b { color: var(--text); }
+.fxRateLine.warn { color: var(--danger); }
+.fxQuick { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.fxQuick button { padding: 6px 12px; font-size: 14px; border-radius: 999px; }
+.fxTable { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.fxTable td { padding: 6px 4px; border-bottom: 1px dashed var(--line); }
+.fxTable td:last-child { text-align: right; color: var(--muted); }
+.fxTable tr:last-child td { border-bottom: 0; }

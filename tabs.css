@@ -6,12 +6,12 @@ body:not(.tab-today) .hero { padding-bottom: 10px; }
 body:not(.tab-today) h1 { font-size: 28px; }
 body:not(.tab-today) .foot { display: none; }
 [data-tab] { display: none; }
-body.tab-today [data-tab="today"], body.tab-hosp [data-tab="hosp"],
-body.tab-phr [data-tab="phr"], body.tab-hotel [data-tab="hotel"] { display: block; }
+body.tab-today [data-tab="today"], body.tab-hosp [data-tab="hosp"], body.tab-money [data-tab="money"],
+body.tab-phr [data-tab="phr"], body.tab-hotel [data-tab="hotel"], body.tab-news [data-tab="news"] { display: block; }
 
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;
+  display: grid; grid-template-columns: repeat(7, 1fr); align-items: end;
   background: var(--card); border-top: 1px solid var(--line);
   padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
   box-shadow: 0 -4px 16px rgba(80, 40, 10, .08);
@@ -38,3 +38,23 @@ body.tab-phr [data-tab="phr"], body.tab-hotel [data-tab="hotel"] { display: bloc
 .sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
 .sheet #sec-emergency { display: block; margin: 0; }
 .sheet .closeSheet { width: 100%; margin-top: 10px; }
+
+/* Seven slots: keep labels on one line on narrow phones */
+.tabbar button { min-width: 0; white-space: nowrap; }
+@media (max-width: 389px) {
+  .tabbar button { font-size: 10px; letter-spacing: -.01em; }
+  .tabbar button .ic { font-size: 20px; }
+  .tabbar .sos .ring { width: 54px; height: 54px; font-size: 15px; }
+}
+@media (max-width: 340px) {
+  .tabbar button { font-size: 9px; }
+  .tabbar .sos .ring { width: 50px; height: 50px; font-size: 14px; }
+}
+/* Rupee symbol used as the Money tab icon */
+.tabbar .ic-rupee {
+  display: flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; margin: 1px 0 1px; border-radius: 50%;
+  border: 2px solid currentColor; font-size: 16px !important; font-weight: 800; line-height: 1;
+  filter: none !important;
+}
+.tabbar button.on .ic-rupee { color: var(--green); }

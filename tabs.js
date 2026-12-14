@@ -2,8 +2,8 @@
 // Bottom tab bar with an SOS button in the middle.
 (() => {
   const homes = {
-    'sec-location': 'today', 'sec-weather': 'today', 'sec-air': 'today', 'sec-news': 'today',
-    'sec-hospitals': 'hosp', 'sec-phrases': 'phr', 'sec-hotel': 'hotel',
+    'sec-location': 'today', 'sec-weather': 'today', 'sec-air': 'today',
+    'sec-hospitals': 'hosp', 'sec-money': 'money', 'sec-phrases': 'phr', 'sec-hotel': 'hotel', 'sec-news': 'news',
   };
   for (const [id, tab] of Object.entries(homes)) document.getElementById(id).dataset.tab = tab;
 
@@ -13,9 +13,11 @@
   bar.innerHTML = `
     <button data-go="today"><span class="ic">🏠</span>Today</button>
     <button data-go="hosp"><span class="ic">🏥</span>Hospitals</button>
+    <button data-go="money"><span class="ic ic-rupee" aria-hidden="true">₹</span>Money</button>
     <button class="sos" aria-label="Emergency numbers"><span class="ring">SOS</span></button>
     <button data-go="phr"><span class="ic">🗣️</span>Phrases</button>
-    <button data-go="hotel"><span class="ic">🏨</span>Hotel</button>`;
+    <button data-go="hotel"><span class="ic">🏨</span>Hotel</button>
+    <button data-go="news"><span class="ic">📰</span>News</button>`;
   document.body.appendChild(bar);
 
   function go(tab) {
