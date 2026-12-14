@@ -224,3 +224,8 @@ summary { cursor: pointer; color: var(--muted); }
 .speak { background: #0b6e4f; color: #fff; border: 0; font-size: 18px; padding: 14px 20px; width: 100%; }
 .phraseNav { display: flex; gap: 10px; margin-top: 12px; }
 .phraseNav button { flex: 1; background: #f7e6c4; color: #2b1a12; border-color: #ecd9b8; }
+
+/* ---------- Connection check ---------- */
+.checkOut { list-style: none; padding: 0; margin: 10px 0 0; font-size: 14px; }
+.checkOut li { padding: 6px 0; border-bottom: 1px dashed var(--line); word-break: break-word; }
+.checkOut li:last-child { border-bottom: 0; }

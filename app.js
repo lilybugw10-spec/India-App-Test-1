@@ -42,9 +42,18 @@ async function getJSON(url, opts = {}, timeoutMs = 15000) {
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
     const res = await fetch(url, { ...opts, signal: ctl.signal });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
+    if (!res.ok) {
+      let reason = '';
+      try { const body = await res.text(); try { reason = JSON.parse(body).reason || ''; } catch { reason = body.slice(0, 100); } } catch {}
+      throw new Error('HTTP ' + res.status + (reason ? ': ' + reason : ''));
+    }
     return await res.json();
   } finally { clearTimeout(timer); }
+}
+function why(e) {
+  if (!e) return 'unknown error';
+  if (e.name === 'AbortError') return 'timed out after 15 seconds';
+  return (e.name && e.name !== 'Error' ? e.name + ': ' : '') + (e.message || String(e));
 }
 function km(a, b) {
   const R = 6371, rad = Math.PI / 180;
@@ -115,8 +124,8 @@ $('addrForm').addEventListener('submit', async (e) => {
     if (!r.length) { $('locMsg').textContent = 'Address not found. Try adding the area or city name.'; return; }
     $('locMsg').textContent = '';
     setLocation({ lat: +r[0].lat, lon: +r[0].lon, label: r[0].display_name.split(',').slice(0, 3).join(',') });
-  } catch {
-    $('locMsg').textContent = navigator.onLine ? 'Address search failed. Try again shortly.' : 'You are offline. Address search needs a connection.';
+  } catch (e) {
+    $('locMsg').textContent = navigator.onLine ? 'Address search failed: ' + why(e) : 'You are offline. Address search needs a connection.';
   }
 });
 
@@ -149,20 +158,20 @@ async function loadWeather() {
   const { lat, lon } = state.loc;
   try {
     const d = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,visibility' +
+      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m' +
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
       '&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=Asia%2FKolkata&forecast_days=3');
     store('wx', d);
     renderWeather(d, Date.now());
-  } catch {
+  } catch (e) {
     const c = load('wx');
-    if (c) renderWeather(c.v, c.t); else $('weather').textContent = 'Weather unavailable right now.';
+    if (c) renderWeather(c.v, c.t); else $('weather').textContent = 'Weather unavailable right now. (' + why(e) + ')';
   }
 }
 function renderWeather(d, t) {
   const c = d.current, [icon, text] = wmo(c.weather_code);
   const toC = (f) => Math.round((f - 32) * 5 / 9);
-  const fog = c.weather_code === 45 || c.weather_code === 48 || (c.visibility != null && c.visibility < 1000);
+  const fog = c.weather_code === 45 || c.weather_code === 48 || false;
   const days = d.daily.time.map((day, i) => {
     const name = i === 0 ? 'Today' : new Date(day + 'T12:00:00+05:30').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'Asia/Kolkata' });
     return `<div class="wx-day"><b>${name}</b>${wmo(d.daily.weather_code[i])[0]}<br>${Math.round(d.daily.temperature_2m_max[i])}° / ${Math.round(d.daily.temperature_2m_min[i])}°<br><span class="muted">${d.daily.precipitation_probability_max[i] ?? 0}% rain</span></div>`;
@@ -193,9 +202,9 @@ async function loadAir() {
     const d = await getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi,pm2_5,pm10&timezone=Asia%2FKolkata`);
     store('aq', d);
     renderAir(d, Date.now());
-  } catch {
+  } catch (e) {
     const c = load('aq');
-    if (c) renderAir(c.v, c.t); else $('air').textContent = 'Air quality unavailable right now.';
+    if (c) renderAir(c.v, c.t); else $('air').textContent = 'Air quality unavailable right now. (' + why(e) + ')';
   }
 }
 function renderAir(d, t) {
@@ -364,6 +373,28 @@ $('speakPhrase').addEventListener('click', () => {
   speechSynthesis.speak(u);
 });
 addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('phrase').hidden = true; $('driver').hidden = true; } });
+
+// ---------- Connection check ----------
+const APP_VERSION = 'v5';
+const CHECKS = [
+  ['Weather', () => getJSON('https://api.open-meteo.com/v1/forecast?latitude=28.61&longitude=77.21&current=temperature_2m')],
+  ['Air quality', () => getJSON('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=28.61&longitude=77.21&current=us_aqi')],
+  ['Address search', () => getJSON('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=Agra')],
+  ['Hospitals', () => getJSON(OVERPASS[0], { method: 'POST', body: 'data=' + encodeURIComponent('[out:json][timeout:10];node(1);out;'), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })],
+  ['News', () => getJSON('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://news.google.com/rss/search?q=Delhi&hl=en-IN&gl=IN&ceid=IN:en'))],
+];
+$('runCheck').addEventListener('click', async () => {
+  const out = $('checkOut');
+  $('runCheck').disabled = true;
+  out.innerHTML = `<li class="muted">App ${APP_VERSION} · ${navigator.onLine ? 'phone reports online' : 'phone reports OFFLINE'} · ${matchMedia('(display-mode: standalone)').matches ? 'home-screen app' : 'browser tab'}</li>` +
+    CHECKS.map(([name], i) => `<li id="chk${i}">⏳ ${name}…</li>`).join('');
+  await Promise.all(CHECKS.map(async ([name, run], i) => {
+    const t0 = performance.now();
+    try { await run(); $('chk' + i).textContent = `✅ ${name}: OK (${Math.round(performance.now() - t0)} ms)`; }
+    catch (e) { $('chk' + i).textContent = `❌ ${name}: ${why(e)}`; }
+  }));
+  $('runCheck').disabled = false;
+});
 
 // ---------- News ----------
 async function loadNews() {
