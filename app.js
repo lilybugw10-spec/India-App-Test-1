@@ -13,8 +13,11 @@ const MAJOR_HOSPITALS = [
   'Fortis Escorts Heart Institute, Okhla, New Delhi',
   'Sarojini Naidu Medical College Hospital, Agra',
 ];
+// Several public OpenStreetMap servers: any one answering is enough.
 const OVERPASS = [
   'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
 ];
 const NEWS_QUERY = '(Delhi OR Agra) (protest OR curfew OR strike OR bandh OR "traffic advisory" OR clashes OR "section 144") when:3d';
@@ -222,38 +225,50 @@ function renderAir(d, t) {
 }
 
 // ---------- Hospitals ----------
+// Main source: OpenStreetMap via Overpass (all servers asked at once, first answer wins).
+async function hospitalsFromOverpass(here) {
+  const q = `[out:json][timeout:25];(nwr["amenity"="hospital"](around:8000,${here.lat},${here.lon});nwr["healthcare"="hospital"](around:8000,${here.lat},${here.lon}););out center tags 80;`;
+  let data;
+  try { data = await Promise.any(OVERPASS.map((u) => getJSON(u + '?data=' + encodeURIComponent(q), {}, 30000))); }
+  catch (e) { throw new Error('all ' + OVERPASS.length + ' map servers failed (first: ' + why(e.errors ? e.errors[0] : e) + ')'); }
+  return data.elements.map((e) => {
+    const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon, t = e.tags || {};
+    return { name: t['name:en'] || t.name || '', lat, lon, phone: t.phone || t['contact:phone'] || '', emergency: t.emergency === 'yes' };
+  });
+}
+// Backup source: the same map data via the address-search service.
+async function hospitalsFromNominatim(here) {
+  const d = 0.08; // about 8 km
+  const box = [here.lon - d, here.lat + d, here.lon + d, here.lat - d].join(',');
+  const r = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=hospital&limit=40&bounded=1&viewbox=${box}`);
+  return r.filter((x) => x.type === 'hospital')
+    .map((x) => ({ name: x.name || x.display_name.split(',')[0], lat: +x.lat, lon: +x.lon, phone: '', emergency: false }));
+}
 async function loadHospitals() {
   const here = state.loc;
   $('hospitals').className = 'muted';
   $('hospitals').textContent = 'Searching for hospitals…';
-  const q = `[out:json][timeout:25];(nwr["amenity"="hospital"](around:8000,${here.lat},${here.lon});nwr["healthcare"="hospital"](around:8000,${here.lat},${here.lon}););out center tags 80;`;
-  let data = null;
-  for (const url of OVERPASS) {
-    try { data = await getJSON(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, 30000); break; }
-    catch {}
+  let raw = null, source = '', errs = [];
+  try { raw = await hospitalsFromOverpass(here); source = 'main'; }
+  catch (e) { errs.push('main: ' + why(e)); }
+  if (!raw) {
+    try { raw = await hospitalsFromNominatim(here); source = 'backup'; }
+    catch (e) { errs.push('backup: ' + why(e)); }
   }
-  if (!data) {
+  if (!raw) {
     const c = load('hs');
     if (c) { renderHospitals(c.v.list, c.t, c.v.label, true); }
-    else { $('hospitals').textContent = 'Could not load hospitals. Use the major hospitals list below, or call 112.'; }
+    else { $('hospitals').textContent = 'Could not load hospitals (' + errs.join('; ') + '). Use the major hospitals list below, or call 112.'; }
     return;
   }
   const seen = new Set();
-  const list = data.elements.map((e) => {
-    const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon, t = e.tags || {};
-    return {
-      name: t['name:en'] || t.name || 'Hospital (unnamed)',
-      lat, lon,
-      phone: t.phone || t['contact:phone'] || '',
-      emergency: t.emergency === 'yes',
-      dist: km(here, { lat, lon }),
-    };
-  }).filter((h) => h.lat != null && h.name !== 'Hospital (unnamed)' && !seen.has(h.name) && seen.add(h.name))
+  const list = raw.map((h) => ({ ...h, dist: km(here, h) }))
+    .filter((h) => h.lat != null && h.name && !seen.has(h.name) && seen.add(h.name))
     .sort((a, b) => a.dist - b.dist).slice(0, 8);
   store('hs', { list, label: here.label });
-  renderHospitals(list, Date.now(), here.label, false);
+  renderHospitals(list, Date.now(), here.label, false, source === 'backup');
 }
-function renderHospitals(list, t, label, stale) {
+function renderHospitals(list, t, label, stale, backup) {
   state.hospitals = list;
   $('shareHosp').disabled = !list.length;
   $('hsStamp').textContent = 'Updated ' + ago(t);
@@ -261,6 +276,7 @@ function renderHospitals(list, t, label, stale) {
   $('hospitals').className = '';
   $('hospitals').innerHTML =
     (stale ? `<p class="muted small">Offline: showing the saved list for ${esc(label)}.</p>` : '') +
+    (backup ? '<p class="muted small">Found with the backup search, so phone numbers and emergency-department details are not shown.</p>' : '') +
     '<ul class="hosp">' + list.map((h) => `
       <li>
         <div class="name">${esc(h.name)}</div>
@@ -375,20 +391,22 @@ $('speakPhrase').addEventListener('click', () => {
 addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('phrase').hidden = true; $('driver').hidden = true; } });
 
 // ---------- Connection check ----------
-const APP_VERSION = 'v5';
-const CHECKS = [
+const APP_VERSION = 'v6';
+const CHECKS = () => [
   ['Weather', () => getJSON('https://api.open-meteo.com/v1/forecast?latitude=28.61&longitude=77.21&current=temperature_2m')],
   ['Air quality', () => getJSON('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=28.61&longitude=77.21&current=us_aqi')],
   ['Address search', () => getJSON('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=Agra')],
-  ['Hospitals', () => getJSON(OVERPASS[0], { method: 'POST', body: 'data=' + encodeURIComponent('[out:json][timeout:10];node(1);out;'), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })],
-  ['News', () => getJSON('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://news.google.com/rss/search?q=Delhi&hl=en-IN&gl=IN&ceid=IN:en'))],
+  ['Hospitals (main)', () => hospitalsFromOverpass({ lat: 28.6139, lon: 77.2090 })],
+  ['Hospitals (backup)', () => hospitalsFromNominatim({ lat: 28.6139, lon: 77.2090 })],
+  ...NEWS_SOURCES.map(([name, get]) => ['News: ' + name, get]),
 ];
 $('runCheck').addEventListener('click', async () => {
   const out = $('checkOut');
+  const checks = CHECKS();
   $('runCheck').disabled = true;
   out.innerHTML = `<li class="muted">App ${APP_VERSION} · ${navigator.onLine ? 'phone reports online' : 'phone reports OFFLINE'} · ${matchMedia('(display-mode: standalone)').matches ? 'home-screen app' : 'browser tab'}</li>` +
-    CHECKS.map(([name], i) => `<li id="chk${i}">⏳ ${name}…</li>`).join('');
-  await Promise.all(CHECKS.map(async ([name, run], i) => {
+    checks.map(([name], i) => `<li id="chk${i}">⏳ ${name}…</li>`).join('');
+  await Promise.all(checks.map(async ([name, run], i) => {
     const t0 = performance.now();
     try { await run(); $('chk' + i).textContent = `✅ ${name}: OK (${Math.round(performance.now() - t0)} ms)`; }
     catch (e) { $('chk' + i).textContent = `❌ ${name}: ${why(e)}`; }
@@ -397,31 +415,60 @@ $('runCheck').addEventListener('click', async () => {
 });
 
 // ---------- News ----------
-async function loadNews() {
-  const rss = `https://news.google.com/rss/search?q=${encodeURIComponent(NEWS_QUERY)}&hl=en-IN&gl=IN&ceid=IN:en`;
-  try {
-    const d = await getJSON('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(rss));
-    if (d.status !== 'ok') throw new Error('feed');
-    const items = d.items.slice(0, 10).map((i) => {
-      const parts = i.title.split(' - ');
-      const source = parts.length > 1 ? parts.pop() : '';
-      return { title: parts.join(' - '), source, link: i.link, date: i.pubDate };
+// Headlines come from up to three sources, tried in order until one works.
+const NEWS_RSS = `https://news.google.com/rss/search?q=${encodeURIComponent(NEWS_QUERY)}&hl=en-IN&gl=IN&ceid=IN:en`;
+const NEWS_SOURCES = [
+  ['Google News', async () => {
+    const d = await getJSON('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(NEWS_RSS));
+    if (d.status !== 'ok') throw new Error(d.message || 'feed error');
+    return d.items.map((i) => splitTitle(i.title, i.link, Date.parse(i.pubDate.replace(' ', 'T') + 'Z')));
+  }],
+  ['GDELT', async () => {
+    const q = '(Delhi OR Agra) (protest OR curfew OR strike OR bandh OR clashes OR "traffic advisory") sourcelang:english';
+    const d = await getJSON(`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=artlist&format=json&maxrecords=15&sort=datedesc&timespan=3d`);
+    return (d.articles || []).map((a) => {
+      const m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/.exec(a.seendate || '');
+      return { title: a.title, source: a.domain, link: a.url, time: m ? Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5], m[6]) : null };
     });
-    store('nw', items);
-    renderNews(items, Date.now());
-  } catch {
-    const c = load('nw');
-    if (c) renderNews(c.v, c.t);
-    else $('news').innerHTML = `Headlines unavailable right now. <a href="https://news.google.com/search?q=${encodeURIComponent('Delhi Agra protest OR curfew OR strike')}&hl=en-IN&gl=IN&ceid=IN:en" target="_blank" rel="noopener">Search Google News</a>`;
+  }],
+  ['Google News (via proxy)', async () => {
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 15000);
+    try {
+      const res = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(NEWS_RSS), { signal: ctl.signal });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const xml = new DOMParser().parseFromString(await res.text(), 'text/xml');
+      return [...xml.querySelectorAll('item')].map((it) =>
+        splitTitle(it.querySelector('title')?.textContent || '', it.querySelector('link')?.textContent || '', Date.parse(it.querySelector('pubDate')?.textContent || '')));
+    } finally { clearTimeout(timer); }
+  }],
+];
+function splitTitle(title, link, time) {
+  const parts = title.split(' - ');
+  const source = parts.length > 1 ? parts.pop() : '';
+  return { title: parts.join(' - '), source, link, time: isNaN(time) ? null : time };
+}
+async function loadNews() {
+  const errs = [];
+  for (const [name, get] of NEWS_SOURCES) {
+    try {
+      const items = (await get()).filter((i) => i.title && /^https?:/.test(i.link)).slice(0, 10);
+      if (!items.length) throw new Error('no headlines');
+      store('nw', items);
+      renderNews(items, Date.now());
+      return;
+    } catch (e) { errs.push(name + ': ' + why(e)); }
   }
+  const c = load('nw');
+  if (c) renderNews(c.v, c.t);
+  else $('news').innerHTML = `Headlines unavailable right now. <a href="https://news.google.com/search?q=${encodeURIComponent('Delhi Agra protest OR curfew OR strike')}&hl=en-IN&gl=IN&ceid=IN:en" target="_blank" rel="noopener">Search Google News</a><br><span class="small">(${esc(errs.join('; '))})</span>`;
 }
 function renderNews(items, t) {
   $('nwStamp').textContent = 'Updated ' + ago(t);
   if (!items.length) { $('news').textContent = 'No matching headlines in the last 3 days.'; return; }
   $('news').className = '';
   $('news').innerHTML = '<ul class="news">' + items.map((i) => {
-    const when = i.date ? new Date(i.date.replace(' ', 'T') + 'Z') : null;
-    const whenTxt = when && !isNaN(when) ? ' · ' + ago(when.getTime()) : '';
+    const t = i.time ?? (i.date ? Date.parse(i.date.replace(' ', 'T') + 'Z') : null);
+    const whenTxt = t && !isNaN(t) ? ' · ' + ago(t) : '';
     return `<li><a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a><span class="src">${esc(i.source)}${whenTxt}</span></li>`;
   }).join('') + '</ul>';
 }

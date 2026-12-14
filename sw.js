@@ -1,6 +1,6 @@
 // Caches the app itself so it opens with no signal.
 // Live data (weather, hospitals, news) is saved by app.js on the phone instead.
-const CACHE = 'india-trip-v5';
+const CACHE = 'india-trip-v6';
 const SHELL = ['./', 'index.html', 'styles.css', 'tabs.css', 'app.js', 'tabs.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
