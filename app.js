@@ -391,7 +391,7 @@ $('speakPhrase').addEventListener('click', () => {
 addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('phrase').hidden = true; $('driver').hidden = true; } });
 
 // ---------- Connection check ----------
-const APP_VERSION = 'v6';
+const APP_VERSION = 'v7';
 const CHECKS = () => [
   ['Weather', () => getJSON('https://api.open-meteo.com/v1/forecast?latitude=28.61&longitude=77.21&current=temperature_2m')],
   ['Air quality', () => getJSON('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=28.61&longitude=77.21&current=us_aqi')],
@@ -477,10 +477,23 @@ function renderNews(items, t) {
 function refreshAll() { loadWeather(); loadAir(); loadHospitals(); }
 
 updateNet();
+document.querySelector('.foot').insertAdjacentHTML('beforeend', `<p class="muted small">App ${APP_VERSION}</p>`);
 const saved = load('loc');
 if (saved) setLocation(saved.v);
 loadNews();
 
 if ('serviceWorker' in navigator) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  addEventListener('load', async () => {
+    try {
+      const hadController = !!navigator.serviceWorker.controller;
+      const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+      // When a newer version takes over, reload once so it shows straight away.
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (hadController && !reloaded) { reloaded = true; location.reload(); }
+      });
+      // iPhones often resume home-screen apps without reloading, so check on return too.
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    } catch {}
+  });
 }
