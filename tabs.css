@@ -1,0 +1,40 @@
+/* ---------- Tab layout ---------- */
+main { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+#sec-emergency { display: none; }
+body:not(.tab-today) .skyline, body:not(.tab-today) .namaste { display: none; }
+body:not(.tab-today) .hero { padding-bottom: 10px; }
+body:not(.tab-today) h1 { font-size: 28px; }
+body:not(.tab-today) .foot { display: none; }
+[data-tab] { display: none; }
+body.tab-today [data-tab="today"], body.tab-hosp [data-tab="hosp"],
+body.tab-phr [data-tab="phr"], body.tab-hotel [data-tab="hotel"] { display: block; }
+
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;
+  background: var(--card); border-top: 1px solid var(--line);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  box-shadow: 0 -4px 16px rgba(80, 40, 10, .08);
+}
+.tabbar button {
+  background: none; border: 0; padding: 4px 0; border-radius: 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  font-size: 11px; font-weight: 600; color: var(--muted);
+}
+.tabbar button .ic { font-size: 22px; line-height: 1.1; filter: grayscale(1); opacity: .65; }
+.tabbar button.on { color: var(--green); }
+.tabbar button.on .ic { filter: none; opacity: 1; }
+.tabbar .sos { color: var(--danger); }
+.tabbar .sos .ring {
+  width: 58px; height: 58px; margin-top: -26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: #c8102e; color: #fff; font-size: 16px; font-weight: 800; letter-spacing: .02em;
+  border: 4px solid var(--card); box-shadow: 0 6px 16px rgba(179, 18, 43, .35);
+}
+
+.sheetBack { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, .45); display: flex; align-items: flex-end; }
+.sheetBack[hidden] { display: none; }
+.sheet { background: var(--bg); width: 100%; max-height: 90vh; overflow: auto; border-radius: 20px 20px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); }
+.sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
+.sheet #sec-emergency { display: block; margin: 0; }
+.sheet .closeSheet { width: 100%; margin-top: 10px; }

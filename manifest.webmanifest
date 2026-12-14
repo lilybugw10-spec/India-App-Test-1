@@ -1,0 +1,15 @@
+{
+  "name": "India Trip",
+  "short_name": "India Trip",
+  "description": "Weather, air quality, safety news and nearest hospitals for Delhi and Agra.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf3e4",
+  "theme_color": "#e8871e",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

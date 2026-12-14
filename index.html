@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>India Trip</title>
+<meta name="description" content="Weather, air quality, safety news and nearest hospitals for Delhi and Agra.">
+<meta name="theme-color" content="#e8871e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Mukta:wght@400;600;700&display=swap">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="India Trip">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="tabs.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-top">
+    <div>
+      <p class="namaste">नमस्ते · Namaste</p>
+      <h1>India Trip</h1>
+      <p id="place" class="place">No location yet</p>
+    </div>
+    <span id="net" class="pill"></span>
+  </div>
+  <svg class="skyline" viewBox="0 0 400 130" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Skyline with Qutub Minar, India Gate, the Taj Mahal, the Lotus Temple and the Red Fort">
+    <!-- sun / moon -->
+    <circle class="sun" cx="300" cy="38" r="20"/>
+    <!-- Qutub Minar -->
+    <g class="far">
+      <polygon points="30,118 46,118 42,24 34,24"/>
+      <rect x="32" y="20" width="12" height="4" rx="1"/>
+      <rect x="36" y="12" width="4" height="8"/>
+      <rect x="29" y="92" width="18" height="2.5" class="band"/>
+      <rect x="31" y="66" width="14" height="2.5" class="band"/>
+      <rect x="32.5" y="44" width="11" height="2.5" class="band"/>
+    </g>
+    <!-- India Gate -->
+    <g class="far">
+      <path d="M72 118 V72 H108 V118 H97 V92 A7 7 0 0 0 83 92 V118 Z"/>
+      <rect x="69" y="66" width="42" height="6" rx="1"/>
+      <rect x="80" y="58" width="20" height="8"/>
+      <path d="M84 58 Q90 49 96 58 Z"/>
+    </g>
+    <!-- Taj Mahal -->
+    <g class="taj">
+      <rect x="128" y="112" width="144" height="8"/>
+      <!-- minarets -->
+      <rect x="136" y="56" width="6" height="56"/><path d="M134 56 H144 L139 47 Z"/><rect x="138.5" y="42" width="1" height="5"/>
+      <rect x="258" y="56" width="6" height="56"/><path d="M256 56 H266 L261 47 Z"/><rect x="260.5" y="42" width="1" height="5"/>
+      <rect x="135" y="72" width="8" height="2" class="band"/><rect x="135" y="90" width="8" height="2" class="band"/>
+      <rect x="257" y="72" width="8" height="2" class="band"/><rect x="257" y="90" width="8" height="2" class="band"/>
+      <!-- main hall -->
+      <rect x="158" y="76" width="84" height="36"/>
+      <!-- side chhatris -->
+      <rect x="164" y="68" width="12" height="8"/><path d="M162 68 Q170 56 178 68 Z"/>
+      <rect x="224" y="68" width="12" height="8"/><path d="M222 68 Q230 56 238 68 Z"/>
+      <!-- drum and onion dome -->
+      <rect x="180" y="68" width="40" height="8"/>
+      <path d="M180 68 C170 52 184 38 196 34 L200 26 L204 34 C216 38 230 52 220 68 Z"/>
+      <rect x="199.3" y="16" width="1.4" height="10"/>
+      <circle cx="200" cy="19" r="1.6"/>
+      <!-- arches -->
+      <path class="arch" d="M190 112 V92 Q190 82 200 79 Q210 82 210 92 V112 Z"/>
+      <path class="arch" d="M166 112 V100 Q166 94 171 92 Q176 94 176 100 V112 Z"/>
+      <path class="arch" d="M224 112 V100 Q224 94 229 92 Q234 94 234 100 V112 Z"/>
+      <path class="arch" d="M166 88 V84 Q166 80 171 79 Q176 80 176 84 V88 Z"/>
+      <path class="arch" d="M224 88 V84 Q224 80 229 79 Q234 80 234 84 V88 Z"/>
+    </g>
+    <!-- Lotus Temple -->
+    <g class="far">
+      <path d="M296 118 Q300 96 316 84 Q314 104 312 118 Z"/>
+      <path d="M352 118 Q348 96 332 84 Q334 104 336 118 Z"/>
+      <path d="M306 118 Q312 90 324 74 Q336 90 342 118 Z"/>
+      <path class="petal" d="M316 118 Q320 96 324 86 Q328 96 332 118 Z"/>
+    </g>
+    <!-- Red Fort (Lahori Gate) -->
+    <g class="far">
+      <path d="M362 118 V84 H398 V118 H385 V102 A5 5 0 0 0 375 102 V118 Z"/>
+      <rect x="360" y="80" width="40" height="4"/>
+      <rect x="364" y="74" width="8" height="6"/><path d="M362 74 Q368 66 374 74 Z"/>
+      <rect x="388" y="74" width="8" height="6"/><path d="M386 74 Q392 66 398 74 Z"/>
+      <rect x="376" y="72" width="8" height="8"/><path d="M375 72 Q380 65 385 72 Z"/>
+    </g>
+    <!-- ground and reflecting pool -->
+    <rect class="ground" x="0" y="118" width="400" height="12"/>
+    <rect class="pool" x="194" y="120" width="12" height="10"/>
+  </svg>
+</header>
+
+<main>
+  <!-- Emergency: always visible, works offline -->
+  <section id="sec-emergency" class="card emergency">
+    <h2>Emergency</h2>
+    <div class="grid3">
+      <a class="call big" href="tel:112"><strong>112</strong><span>All emergencies</span></a>
+      <a class="call" href="tel:108"><strong>108</strong><span>Ambulance</span></a>
+      <a class="call" href="tel:100"><strong>100</strong><span>Police</span></a>
+    </div>
+    <div class="grid2">
+      <a class="call" href="tel:+911124198000"><strong>US Embassy</strong><span>+91 11 2419 8000</span></a>
+      <a class="call" href="tel:18001111363"><strong>Tourist help</strong><span>1800 11 1363</span></a>
+    </div>
+  </section>
+
+  <!-- Location -->
+  <section id="sec-location" class="card">
+    <h2>Your location</h2>
+    <div class="row">
+      <button id="gps" class="primary">Use my location</button>
+      <button data-preset="delhi">Delhi</button>
+      <button data-preset="agra">Agra</button>
+    </div>
+    <form id="addrForm" class="row">
+      <input id="addr" type="text" placeholder="Or type an address in India" autocomplete="street-address">
+      <button type="submit">Find</button>
+    </form>
+    <p id="locMsg" class="muted small"></p>
+    <button id="shareLoc" class="wide" disabled>Share my location</button>
+  </section>
+
+  <!-- Weather -->
+  <section id="sec-weather" class="card">
+    <h2>Weather <span class="stamp" id="wxStamp"></span></h2>
+    <div id="weather" class="muted">Choose a location to see the weather.</div>
+  </section>
+
+  <!-- Air quality -->
+  <section id="sec-air" class="card">
+    <h2>Air quality <span class="stamp" id="aqStamp"></span></h2>
+    <div id="air" class="muted">Choose a location to see air quality.</div>
+  </section>
+
+  <!-- Hospitals -->
+  <section id="sec-hospitals" class="card">
+    <h2>Nearest hospitals <span class="stamp" id="hsStamp"></span></h2>
+    <div id="hospitals" class="muted">Choose a location to find hospitals nearby.</div>
+    <button id="shareHosp" class="wide" disabled>Share this list</button>
+    <details class="sub">
+      <summary>Major hospitals (search in Maps)</summary>
+      <ul class="links" id="majorHosp"></ul>
+    </details>
+  </section>
+
+  <!-- Hotel -->
+  <section id="sec-hotel" class="card">
+    <h2>My hotel</h2>
+    <textarea id="hotel" rows="3" placeholder="Hotel name and full address (saved on this phone)"></textarea>
+    <div class="row">
+      <button id="showDriver" class="primary">Show to driver</button>
+      <button id="hotelMaps">Open in Maps</button>
+    </div>
+  </section>
+
+  <!-- Hindi phrases -->
+  <section id="sec-phrases" class="card">
+    <h2>Hindi phrases</h2>
+    <p class="muted small">Tap a phrase to show it in Hindi, large enough to show someone, with a button to play it aloud.</p>
+    <div id="phrases"></div>
+  </section>
+
+  <!-- Safety & news -->
+  <section id="sec-news" class="card">
+    <h2>Safety &amp; news <span class="stamp" id="nwStamp"></span></h2>
+    <ul class="links">
+      <li><a href="https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories/india-travel-advisory.html" target="_blank" rel="noopener">US travel advisory for India</a></li>
+      <li><a href="https://step.state.gov/" target="_blank" rel="noopener">Enroll in STEP (embassy alerts by email)</a></li>
+      <li><a href="https://in.usembassy.gov/category/alert/" target="_blank" rel="noopener">US Embassy India security alerts</a></li>
+    </ul>
+    <h3>Recent headlines: Delhi &amp; Agra</h3>
+    <p class="muted small">Protests, strikes, curfews and traffic advisories from the last 3 days. Not real-time alerts.</p>
+    <div id="news" class="muted">Loading…</div>
+  </section>
+
+  <footer class="foot">
+    <svg class="mandala" viewBox="-50 -50 100 100" aria-hidden="true">
+      <g id="petals">
+        <ellipse cx="0" cy="-28" rx="7" ry="16"/>
+        <ellipse cx="0" cy="-28" rx="7" ry="16" transform="rotate(45)"/>
+        <ellipse cx="0" cy="-28" rx="7" ry="16" transform="rotate(90)"/>
+        <ellipse cx="0" cy="-28" rx="7" ry="16" transform="rotate(135)"/>
+        <ellipse cx="0" cy="-28" rx="7" ry="16" transform="rotate(180)"/>
+        <ellipse cx="0" cy="-28" rx="7" ry="16" transform="rotate(225)"/>
+        <ellipse cx="0" cy="-28" rx="7" ry="16" transform="rotate(270)"/>
+        <ellipse cx="0" cy="-28" rx="7" ry="16" transform="rotate(315)"/>
+      </g>
+      <circle r="12" class="core"/><circle r="5" class="dot"/>
+    </svg>
+    <p class="blessing">शुभ यात्रा · Have a safe journey</p>
+    <p class="muted small">Data: Open-Meteo, OpenStreetMap, Google News. Hospital data from OpenStreetMap can be incomplete. Always call 112 in an emergency.</p>
+  </footer>
+</main>
+
+<!-- Driver overlay -->
+<div id="driver" class="overlay" hidden>
+  <button id="closeDriver" class="close" aria-label="Close">✕</button>
+  <p class="driverLabel">Please take me to: <span lang="hi">कृपया मुझे यहाँ ले चलें</span></p>
+  <p id="driverText" class="driverText"></p>
+</div>
+
+<!-- Phrase overlay -->
+<div id="phrase" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="phraseHi">
+  <button id="closePhrase" class="close" aria-label="Close">✕</button>
+  <p id="phraseEn" class="phraseEn"></p>
+  <p id="phraseHi" class="phraseHi" lang="hi"></p>
+  <p id="phraseSay" class="phraseSay"></p>
+  <button id="speakPhrase" class="speak">🔊 Play aloud</button>
+  <div class="phraseNav">
+    <button id="prevPhrase">‹ Previous</button>
+    <button id="nextPhrase">Next ›</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script src="tabs.js"></script>
+</body>
+</html>
